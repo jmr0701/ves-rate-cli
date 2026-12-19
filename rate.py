@@ -117,7 +117,7 @@ def parse_args():
     )
     parser.add_argument(
         "--paralelo",
-        "-parallel",
+        "--parallel",
         "-p",
         action="store_true",
         help="enable use of the parallel rate instead of the official BCV rate.",
