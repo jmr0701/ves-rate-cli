@@ -75,7 +75,15 @@ def fetch_fallback(rate_type):
             updated_at = datetime.fromisoformat(latest_date).astimezone()
             rate = float(latest_entry["ves"]["tasa_final_promedio"])
 
-            return build_result(rate, updated_at)
+            result = build_result(rate, updated_at)
+            print(
+                "WARNING - Using the parallel fallback (chitty-bcv-api). "
+                "Its rate may differ from DolarApi's.",
+                file=sys.stderr,
+            )
+            print("", file=sys.stderr)
+
+            return result
 
         except (
             requests.exceptions.RequestException,
