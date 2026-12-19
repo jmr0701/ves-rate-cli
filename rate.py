@@ -21,7 +21,7 @@ RATE_STALE_AFTER_DAYS = 7
 
 
 def fetch_rate(rate_type):
-    """Return {"rate": float, "updated_at": datetime} or None on failure."""
+    """Return the rate from DolarApi, falling back to chitty-bcv-api if it fails."""
     url = API_URLS[rate_type]
 
     try:
@@ -48,7 +48,7 @@ def fetch_rate(rate_type):
 
 
 def fetch_fallback(rate_type):
-    """Return {"rate": float, "updated_at": datetime} or None on failure."""
+    """Return the rate from chitty-bcv-api or None on failure."""
     url = API_URLS[rate_type]
 
     if rate_type == "bcv_fallback":
