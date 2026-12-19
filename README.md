@@ -52,7 +52,9 @@ Official BCV rate: 940,77 Bs per USD (updated on 12/18/2026)
 
 ## Data source
 
-Rates come from [DolarApi](https://github.com/enzonotario/dolarapi.com), a free community API. It is not an official service, so availability and accuracy are not guaranteed. Always check the official BCV website for anything important.
+Rates come from [DolarApi](https://github.com/enzonotario/dolarapi.com), with [chitty-bcv-api](https://github.com/chitty400/chitty-bcv-api) as a fallback if DolarApi is unavailable. Both are free community APIs, not official services, so availability and accuracy are not guaranteed. Always check the official BCV website for anything important.
+
+The parallel rate from the fallback is calculated by chitty-bcv-api from Binance P2P ads using its own formula, so it may differ from DolarApi's value. The program prints a warning when it uses the fallback.
 
 ## License
 
