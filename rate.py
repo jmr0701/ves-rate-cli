@@ -33,11 +33,16 @@ def fetch_rate(rate_type):
 
         return build_result(rate, updated_at)
 
-    except (requests.exceptions.RequestException, KeyError, ValueError, TypeError) as e:
+    except (
+        requests.exceptions.RequestException,
+        KeyError,
+        ValueError,
+        TypeError
+        ) as e:
         print(f"Could not fetch the rate: {e}", file=sys.stderr)
-        print("", file=sys.stderr)
+        print(file=sys.stderr)
         print("Fetching fallback (chitty-bcv-api):", file=sys.stderr)
-        print("", file=sys.stderr)
+        print(file=sys.stderr)
 
         return fetch_fallback(rate_type + "_fallback")
 
@@ -81,7 +86,7 @@ def fetch_fallback(rate_type):
                 "Its rate may differ from DolarApi's.",
                 file=sys.stderr,
             )
-            print("", file=sys.stderr)
+            print(file=sys.stderr)
 
             return result
 
@@ -100,7 +105,7 @@ def build_result(rate, updated_at):
     if rate <= 0:
         raise ValueError(f"invalid rate received: {rate}")
     if updated_at.tzinfo is None:
-        raise ValueError(f"date without a timezone")
+        raise ValueError("date without a timezone")
     return {"rate": rate, "updated_at": updated_at}
 
 
