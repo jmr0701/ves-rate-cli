@@ -56,7 +56,12 @@ def fetch_fallback(rate_type):
 
             return build_result(rate, updated_at)
 
-        except (requests.exceptions.RequestException, KeyError, ValueError, TypeError) as e:
+        except (
+            requests.exceptions.RequestException,
+            KeyError,
+            ValueError,
+            TypeError,
+        ) as e:
             print(f"Could not fetch the rate: {e}", file=sys.stderr)
             return None
 
@@ -72,7 +77,12 @@ def fetch_fallback(rate_type):
 
             return build_result(rate, updated_at)
 
-        except (requests.exceptions.RequestException, KeyError, ValueError, TypeError) as e:
+        except (
+            requests.exceptions.RequestException,
+            KeyError,
+            ValueError,
+            TypeError,
+        ) as e:
             print(f"Could not fetch the rate: {e}", file=sys.stderr)
             return None
 
@@ -106,7 +116,9 @@ def parse_args():
         help="amount in USD or VES to convert (default: 1)",
     )
     parser.add_argument(
-        "--paralelo", "-parallel", "-p",
+        "--paralelo",
+        "-parallel",
+        "-p",
         action="store_true",
         help="enable use of the parallel rate instead of the official BCV rate.",
     )
@@ -129,7 +141,10 @@ def main():
     try:
         locale.setlocale(locale.LC_ALL, "")
     except locale.Error:
-        print("Could not load your system locale, using the default format.", file=sys.stderr)
+        print(
+            "Could not load your system locale, using the default format.",
+            file=sys.stderr,
+        )
 
     args = parse_args()
 
@@ -144,7 +159,9 @@ def main():
     updated_date = updated_at.strftime("%x")
     days_old = (datetime.now().astimezone().date() - updated_at.date()).days
 
-    print(f"{RATE_LABELS[rate_type]}: {fmt(rate)} Bs per USD (updated on {updated_date})")
+    print(
+        f"{RATE_LABELS[rate_type]}: {fmt(rate)} Bs per USD (updated on {updated_date})"
+    )
     if days_old >= RATE_STALE_AFTER_DAYS:
         print(f"WARNING - Current rate has not been updated in {days_old} days.")
     print()
