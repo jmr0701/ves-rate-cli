@@ -7,9 +7,12 @@ import requests
 
 API_URLS = {
     "bcv": "https://ve.dolarapi.com/v1/dolares/oficial",
-    "bcv_fallback": "https://chitty400.github.io/chitty-bcv-api/latest.json",
     "paralelo": "https://ve.dolarapi.com/v1/dolares/paralelo",
-    "paralelo_fallback": "https://chitty400.github.io/chitty-bcv-api/p2p_history.json",
+}
+
+FALLBACK_URLS = {
+    "bcv": "https://chitty400.github.io/chitty-bcv-api/latest.json",
+    "paralelo": "https://chitty400.github.io/chitty-bcv-api/p2p_history.json",
 }
 
 RATE_LABELS = {
@@ -44,14 +47,14 @@ def fetch_rate(rate_type):
         print("Fetching fallback (chitty-bcv-api):", file=sys.stderr)
         print(file=sys.stderr)
 
-        return fetch_fallback(rate_type + "_fallback")
+        return fetch_fallback(rate_type)
 
 
 def fetch_fallback(rate_type):
     """Return the rate from chitty-bcv-api or None on failure."""
-    url = API_URLS[rate_type]
+    url = FALLBACK_URLS[rate_type]
 
-    if rate_type == "bcv_fallback":
+    if rate_type == "bcv":
         try:
             response = requests.get(url, timeout=10)
             response.raise_for_status()
