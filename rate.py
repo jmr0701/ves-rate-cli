@@ -1,11 +1,9 @@
 import argparse
 import locale
 import sys
-from datetime import datetime, timezone
-from core import fetch_rate, fetch_fallback, parse_utc_timestamp, build_result
+from datetime import datetime
 
-import requests
-
+from core import fetch_rate
 
 RATE_LABELS = {
     "bcv": "Official BCV rate",
