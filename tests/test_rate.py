@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 
 import pytest
 
-from rate import build_result, parse_utc_timestamp
+from core import build_result, parse_utc_timestamp
 
 
 def test_parse_utc_timestamp_with_z_suffix():
