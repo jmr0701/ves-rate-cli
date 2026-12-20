@@ -20,6 +20,8 @@ RATE_LABELS = {
     "paralelo": "Parallel rate",
 }
 
+MAX_RESULT_DECIMALS = 8
+
 RATE_STALE_AFTER_DAYS = 7
 
 
@@ -148,7 +150,7 @@ def parse_args():
 
 def fmt(value, decimals=2):
     """Format a number using the current locale (e.g. 88.622,71)."""
-    if value != 0 and round(value, decimals) == 0:
+    while value != 0 and round(value, decimals) == 0 and decimals < MAX_RESULT_DECIMALS:
         decimals += 1
     return locale.format_string(f"%.{decimals}f", value, grouping=True)
 
