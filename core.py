@@ -1,7 +1,18 @@
-import sys
 from datetime import datetime, timezone
 
 import requests
+
+
+class RateFetchError(Exception):
+    """Raised when neither rate source can provide a valid rate."""
+
+
+FETCH_ERRORS = (
+    requests.exceptions.RequestException,
+    KeyError,
+    ValueError,
+    TypeError,
+)
 
 API_URLS = {
     "bcv": "https://ve.dolarapi.com/v1/dolares/oficial",
@@ -25,73 +36,42 @@ def fetch_rate(rate_type):
         updated_at = parse_utc_timestamp(data["fechaActualizacion"])
         rate = float(data["promedio"])
 
-        return build_result(rate, updated_at)
+        result = build_result(rate, updated_at)
+        result["source"] = "DolarApi"
+        result["is_fallback"] = False
 
-    except (
-        requests.exceptions.RequestException,
-        KeyError,
-        ValueError,
-        TypeError
-        ) as e:
-        print(f"Could not fetch the rate: {e}", file=sys.stderr)
-        print(file=sys.stderr)
-        print("Fetching fallback (chitty-bcv-api):", file=sys.stderr)
-        print(file=sys.stderr)
+        return result
 
-        return fetch_fallback(rate_type)
+    except FETCH_ERRORS as primary_error:
+        try:
+            result = fetch_fallback(rate_type)
+        except FETCH_ERRORS as fallback_error:
+            message = f"primary source failed: {primary_error}; fallback failed: {fallback_error}"
+            raise RateFetchError(message) from fallback_error
+
+        result["source"] = "chitty-bcv-api"
+        result["is_fallback"] = True
+        result["primary_error"] = str(primary_error)
+        return result
 
 
 def fetch_fallback(rate_type):
-    """Return the rate from chitty-bcv-api or None on failure."""
+    """Fetch and parse the fallback rate for the requested rate type."""
     url = FALLBACK_URLS[rate_type]
+    response = requests.get(url, timeout=10)
+    response.raise_for_status()
+    data = response.json()
 
     if rate_type == "bcv":
-        try:
-            response = requests.get(url, timeout=10)
-            response.raise_for_status()
-            data = response.json()
-            updated_at = parse_utc_timestamp(data["updated_at"])
-            rate = float(data["tasa_bcv"])
-
-            return build_result(rate, updated_at)
-
-        except (
-            requests.exceptions.RequestException,
-            KeyError,
-            ValueError,
-            TypeError,
-        ) as e:
-            print(f"Could not fetch the rate: {e}", file=sys.stderr)
-            return None
-
+        updated_at = parse_utc_timestamp(data["updated_at"])
+        rate = float(data["tasa_bcv"])
     else:
-        try:
-            response = requests.get(url, timeout=10)
-            response.raise_for_status()
-            data = response.json()
-            latest_date = max(data)  # ISO YYYY-MM-DD keys sort chronologically
-            latest_entry = data[latest_date]
-            updated_at = datetime.fromisoformat(latest_date).astimezone()
-            rate = float(latest_entry["ves"]["tasa_final_promedio"])
+        latest_date = max(data)
+        latest_entry = data[latest_date]
+        updated_at = datetime.fromisoformat(latest_date).astimezone()
+        rate = float(latest_entry["ves"]["tasa_final_promedio"])
 
-            result = build_result(rate, updated_at)
-            print(
-                "WARNING - Using the parallel fallback (chitty-bcv-api). "
-                "Its rate may differ from DolarApi's.",
-                file=sys.stderr,
-            )
-            print(file=sys.stderr)
-
-            return result
-
-        except (
-            requests.exceptions.RequestException,
-            KeyError,
-            ValueError,
-            TypeError,
-        ) as e:
-            print(f"Could not fetch the rate: {e}", file=sys.stderr)
-            return None
+    return build_result(rate, updated_at)
 
 
 def parse_utc_timestamp(text):

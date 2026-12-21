@@ -3,7 +3,7 @@ import locale
 import sys
 from datetime import datetime
 
-from core import fetch_rate
+from core import RateFetchError, fetch_rate
 
 RATE_LABELS = {
     "bcv": "Official BCV rate",
@@ -61,9 +61,26 @@ def main():
 
     rate_type = "paralelo" if args.paralelo else "bcv"
 
-    result = fetch_rate(rate_type)
-    if not result:
+    try:
+        result = fetch_rate(rate_type)
+    except RateFetchError as error:
+        print(f"Error: Could not fetch the rate ({error})", file=sys.stderr)
         sys.exit(1)
+
+    if result["is_fallback"]:
+        print(
+            f"WARNING - Could not fetch the rate ({result['primary_error']})",
+            file=sys.stderr,
+        )
+        print(f"Using fallback source: {result['source']}", file=sys.stderr)
+        if rate_type == "paralelo":
+            print(file=sys.stderr)
+            print(
+                f"WARNING - The parallel rate from {result['source']} "
+                "may differ from DolarApi's.",
+                file=sys.stderr,
+            )
+        print(file=sys.stderr)
 
     rate = result["rate"]
     updated_at = result["updated_at"].astimezone()
