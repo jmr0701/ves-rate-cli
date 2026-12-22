@@ -1,5 +1,6 @@
 import argparse
 import locale
+import math
 import sys
 from datetime import datetime
 
@@ -15,6 +16,13 @@ MAX_RESULT_DECIMALS = 8
 RATE_STALE_AFTER_DAYS = 7
 
 
+def positive_float(value):
+    amount = float(value)
+    if not math.isfinite(amount) or amount <= 0:
+        raise argparse.ArgumentTypeError("amount must be a finite number greater than 0")
+    return amount
+
+
 def parse_args():
     parser = argparse.ArgumentParser(
         description="Show the USD to VES exchange rate (official BCV or parallel) and convert USD amounts to VES and vice versa."
@@ -22,7 +30,7 @@ def parse_args():
     parser.add_argument(
         "amounts",
         nargs="*",
-        type=float,
+        type=positive_float,
         default=[1.0],
         help="amount in USD or VES to convert (default: 1)",
     )
