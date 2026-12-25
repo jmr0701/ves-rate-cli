@@ -1,3 +1,4 @@
+import math
 from datetime import datetime, timezone
 
 import requests
@@ -84,7 +85,7 @@ def parse_utc_timestamp(text):
 
 def build_result(rate, updated_at):
     """Validate a result and on success build the dictionary the rest of the program uses."""
-    if rate <= 0:
+    if not math.isfinite(rate) or rate <= 0:
         raise ValueError(f"invalid rate received: {rate}")
     if updated_at.tzinfo is None:
         raise ValueError("date without a timezone")
