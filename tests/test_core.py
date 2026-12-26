@@ -72,3 +72,28 @@ def test_fetch_rate_returns_primary_parallel_rate(monkeypatch):
         2026, 12, 20, 14, 30, tzinfo=timezone.utc
     )
     get.assert_called_once_with(core.API_URLS["paralelo"], timeout=10)
+
+
+def test_fetch_rate_uses_latest_parallel_fallback(monkeypatch):
+    primary = make_response(
+        error=core.requests.exceptions.HTTPError("primary failed")
+    )
+    fallback = make_response({
+        "2026-12-18": {"ves": {"tasa_final_promedio": 1087.52}},
+        "2026-12-20": {"ves": {"tasa_final_promedio": 1121.55}},
+        "2026-12-19": {"ves": {"tasa_final_promedio": 1106.33}},
+    })
+    get = Mock(side_effect=[primary, fallback])
+    monkeypatch.setattr(core.requests, "get", get)
+
+    result = core.fetch_rate("paralelo")
+
+    assert result["rate"] == 1121.55
+    assert result["updated_at"].date().isoformat() == "2026-12-20"
+    assert result["updated_at"].tzinfo is not None
+    assert result["source"] == "chitty-bcv-api"
+    assert result["is_fallback"] is True
+    assert get.call_args_list == [
+        call(core.API_URLS["paralelo"], timeout=10),
+        call(core.FALLBACK_URLS["paralelo"], timeout=10),
+    ]
