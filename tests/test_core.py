@@ -53,3 +53,22 @@ def test_fetch_rate_uses_bcv_fallback_on_primary_failure(monkeypatch):
         call(core.API_URLS["bcv"], timeout=10),
         call(core.FALLBACK_URLS["bcv"], timeout=10),
     ]
+
+
+def test_fetch_rate_returns_primary_parallel_rate(monkeypatch):
+    response = make_response({
+        "fechaActualizacion": "2026-12-20T14:30:00Z",
+        "promedio": 1097.50,
+    })
+    get = Mock(return_value=response)
+    monkeypatch.setattr(core.requests, "get", get)
+
+    result = core.fetch_rate("paralelo")
+
+    assert result["rate"] == 1097.50
+    assert result["source"] == "DolarApi"
+    assert result["is_fallback"] is False
+    assert result["updated_at"] == datetime(
+        2026, 12, 20, 14, 30, tzinfo=timezone.utc
+    )
+    get.assert_called_once_with(core.API_URLS["paralelo"], timeout=10)
