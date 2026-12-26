@@ -55,6 +55,28 @@ def test_fetch_rate_uses_bcv_fallback_on_primary_failure(monkeypatch):
     ]
 
 
+@pytest.mark.parametrize("bad_data", [
+    {"fechaActualizacion": "2026-12-20T14:30:00Z", "promedio": 0},
+    {"fechaActualizacion": "2026-12-20T14:30:00Z"},
+    {"promedio": 901.25},
+])
+def test_fetch_rate_falls_back_on_bad_primary_data(monkeypatch, bad_data):
+    fallback = make_response(
+        {"updated_at": "2026-12-20T14:30:00Z", "tasa_bcv": 901.25}
+    )
+    get = Mock(side_effect=[make_response(bad_data), fallback])
+    monkeypatch.setattr(core.requests, "get", get)
+
+    result = core.fetch_rate("bcv")
+
+    assert result["is_fallback"] is True
+    assert result["rate"] == 901.25
+    assert get.call_args_list == [
+        call(core.API_URLS["bcv"], timeout=10),
+        call(core.FALLBACK_URLS["bcv"], timeout=10),
+    ]
+
+
 def test_fetch_rate_returns_primary_parallel_rate(monkeypatch):
     response = make_response({
         "fechaActualizacion": "2026-12-20T14:30:00Z",
