@@ -129,8 +129,8 @@ def test_parse_utc_timestamp_assumes_utc_when_no_timezone():
     assert result == datetime(2026, 12, 18, 14, 30, tzinfo=timezone.utc)
 
 
-@pytest.mark.parametrize("bad_rate", [0, -1, -0.5])
-def test_build_result_rejects_non_positive_rate(bad_rate):
+@pytest.mark.parametrize("bad_rate", [0, -1, -0.5, float("nan"), float("inf"), -float("inf")])
+def test_build_result_rejects_invalid_rate(bad_rate):
     with pytest.raises(ValueError):
         core.build_result(bad_rate, datetime.now(timezone.utc))
 
