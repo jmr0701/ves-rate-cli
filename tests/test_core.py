@@ -30,3 +30,26 @@ def test_fetch_rate_returns_primary_rate(monkeypatch):
         2026, 12, 20, 14, 30, tzinfo=timezone.utc
     )
     get.assert_called_once_with(core.API_URLS["bcv"], timeout=10)
+
+
+def test_fetch_rate_uses_bcv_fallback_on_primary_failure(monkeypatch):
+    primary = make_response(
+        error=core.requests.exceptions.HTTPError("primary failed")
+    )
+    fallback = make_response({
+        "updated_at": "2026-12-20T14:30:00Z",
+        "tasa_bcv": 901.25,
+    })
+    get = Mock(side_effect=[primary, fallback])
+    monkeypatch.setattr(core.requests, "get", get)
+
+    result = core.fetch_rate("bcv")
+
+    assert result["rate"] == 901.25
+    assert result["source"] == "chitty-bcv-api"
+    assert result["is_fallback"] is True
+    assert result["primary_error"] == "primary failed"
+    assert get.call_args_list == [
+        call(core.API_URLS["bcv"], timeout=10),
+        call(core.FALLBACK_URLS["bcv"], timeout=10),
+    ]
