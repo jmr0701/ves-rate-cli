@@ -97,3 +97,21 @@ def test_fetch_rate_uses_latest_parallel_fallback(monkeypatch):
         call(core.API_URLS["paralelo"], timeout=10),
         call(core.FALLBACK_URLS["paralelo"], timeout=10),
     ]
+
+
+def test_fetch_rate_raises_when_primary_and_fallback_fail(monkeypatch):
+    primary = make_response(
+        error=core.requests.exceptions.HTTPError("dolarapi down")
+    )
+    fallback = make_response(
+        error=core.requests.exceptions.HTTPError("chitty-bcv-api down")
+    )
+    get = Mock(side_effect=[primary, fallback])
+    monkeypatch.setattr(core.requests, "get", get)
+
+    with pytest.raises(core.RateFetchError) as error:
+        core.fetch_rate("bcv")
+
+    assert "dolarapi down" in str(error.value)
+    assert "chitty-bcv-api down" in str(error.value)
+    assert get.call_count == 2
