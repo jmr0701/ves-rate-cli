@@ -1,8 +1,10 @@
+import argparse
 from datetime import datetime, timezone
 
 import pytest
 
 from core import build_result, parse_utc_timestamp
+from rate import positive_float
 
 
 def test_parse_utc_timestamp_with_z_suffix():
@@ -37,3 +39,13 @@ def test_build_result_rejects_naive_datetime():
 
     with pytest.raises(ValueError):
         build_result(886.23, naive_date)
+
+
+def test_positive_float_accepts_positive_number():
+    assert positive_float("5.5") == 5.5
+
+
+@pytest.mark.parametrize("text", ["0", "-1", "-0.5", "nan", "inf", "abc"])
+def test_positive_float_rejects_bad_input(text):
+    with pytest.raises(argparse.ArgumentTypeError):
+        positive_float(text)
