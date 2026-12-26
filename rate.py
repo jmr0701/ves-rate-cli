@@ -17,7 +17,10 @@ RATE_STALE_AFTER_DAYS = 7
 
 
 def positive_float(value):
-    amount = float(value)
+    try:
+        amount = float(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"{value!r} is not a number")
     if not math.isfinite(amount) or amount <= 0:
         raise argparse.ArgumentTypeError("amount must be a finite number greater than 0")
     return amount
