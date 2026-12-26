@@ -121,6 +121,33 @@ def test_fetch_rate_uses_latest_parallel_fallback(monkeypatch):
     ]
 
 
+@pytest.mark.parametrize("bad_data", [
+    {"fechaActualizacion": "2026-12-20T14:30:00Z", "promedio": 0},
+    {"fechaActualizacion": "2026-12-20T14:30:00Z"},
+    {"promedio": 901.25},
+])
+def test_fetch_rate_uses_parallel_fallback_on_bad_primary_data(
+    monkeypatch, bad_data
+):
+    fallback = make_response({
+        "2026-12-20": {"ves": {"tasa_final_promedio": 1121.55}},
+    })
+    get = Mock(side_effect=[make_response(bad_data), fallback])
+    monkeypatch.setattr(core.requests, "get", get)
+
+    result = core.fetch_rate("paralelo")
+
+    assert result["rate"] == 1121.55
+    assert result["updated_at"].date().isoformat() == "2026-12-20"
+    assert result["updated_at"].tzinfo is not None
+    assert result["source"] == "chitty-bcv-api"
+    assert result["is_fallback"] is True
+    assert get.call_args_list == [
+        call(core.API_URLS["paralelo"], timeout=10),
+        call(core.FALLBACK_URLS["paralelo"], timeout=10),
+    ]
+
+
 def test_fetch_rate_raises_when_primary_and_fallback_fail(monkeypatch):
     primary = make_response(
         error=core.requests.exceptions.HTTPError("dolarapi down")
