@@ -4,7 +4,8 @@ import math
 import sys
 from datetime import datetime
 
-from core import RateFetchError, fetch_rate
+from cache import get_rate
+from core import RateFetchError, fetch_primary, fetch_fallback
 
 RATE_LABELS = {
     "bcv": "Official BCV rate",
@@ -73,10 +74,13 @@ def main():
     rate_type = "paralelo" if args.paralelo else "bcv"
 
     try:
-        result = fetch_rate(rate_type)
+        result = get_rate(rate_type, fetch_primary, fetch_fallback)
     except RateFetchError as error:
         print(f"Error: Could not fetch the rate ({error})", file=sys.stderr)
         sys.exit(1)
+
+    if result["is_cached"]:
+        print(f"Using cached rate from {result['source']}.", file=sys.stderr)
 
     if result["is_fallback"]:
         print(

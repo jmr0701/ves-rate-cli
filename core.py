@@ -26,34 +26,21 @@ FALLBACK_URLS = {
 }
 
 
-def fetch_rate(rate_type):
-    """Return the rate from DolarApi, falling back to chitty-bcv-api if it fails."""
+def fetch_primary(rate_type):
+    """Return the rate from DolarApi for the requested rate type."""
     url = API_URLS[rate_type]
 
-    try:
-        response = requests.get(url, timeout=10)
-        response.raise_for_status()
-        data = response.json()
-        updated_at = parse_utc_timestamp(data["fechaActualizacion"])
-        rate = float(data["promedio"])
+    response = requests.get(url, timeout=10)
+    response.raise_for_status()
+    data = response.json()
+    updated_at = parse_utc_timestamp(data["fechaActualizacion"])
+    rate = float(data["promedio"])
 
-        result = build_result(rate, updated_at)
-        result["source"] = "DolarApi"
-        result["is_fallback"] = False
+    result = build_result(rate, updated_at)
+    result["source"] = "DolarApi"
+    result["is_fallback"] = False
 
-        return result
-
-    except FETCH_ERRORS as primary_error:
-        try:
-            result = fetch_fallback(rate_type)
-        except FETCH_ERRORS as fallback_error:
-            message = f"primary source failed: {primary_error}; fallback failed: {fallback_error}"
-            raise RateFetchError(message) from fallback_error
-
-        result["source"] = "chitty-bcv-api"
-        result["is_fallback"] = True
-        result["primary_error"] = str(primary_error)
-        return result
+    return result
 
 
 def fetch_fallback(rate_type):
