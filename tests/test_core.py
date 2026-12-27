@@ -148,6 +148,30 @@ def test_fetch_rate_uses_parallel_fallback_on_bad_primary_data(
     ]
 
 
+@pytest.mark.parametrize("bad_data", [
+    {"2026-12-20": {"ves": None}},
+    {"2026-12-20": {}},
+    {"2026-12-20": {"ves": {"tasa_final_promedio": 0}}},
+    {"not-a-date": {"ves": {"tasa_final_promedio": 1121.55}}},
+    {"2026-12-20": {"ves": {}}},
+    {},
+])
+def test_fetch_rate_raises_on_bad_parallel_fallback_data(monkeypatch, bad_data):
+    primary = make_response(
+        error=core.requests.exceptions.HTTPError("primary failed")
+    )
+    get = Mock(side_effect=[primary, make_response(bad_data)])
+    monkeypatch.setattr(core.requests, "get", get)
+
+    with pytest.raises(core.RateFetchError):
+        core.fetch_rate("paralelo")
+
+    assert get.call_args_list == [
+        call(core.API_URLS["paralelo"], timeout=10),
+        call(core.FALLBACK_URLS["paralelo"], timeout=10),
+    ]
+
+
 def test_fetch_rate_raises_when_primary_and_fallback_fail(monkeypatch):
     primary = make_response(
         error=core.requests.exceptions.HTTPError("dolarapi down")
