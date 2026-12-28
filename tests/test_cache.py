@@ -1,0 +1,105 @@
+from datetime import datetime, timezone
+from unittest.mock import Mock
+
+import pytest
+import requests
+
+import cache
+from core import RateFetchError
+
+UPDATED_AT = datetime(2026, 12, 20, 14, 30, tzinfo=timezone.utc)
+
+
+def primary_result(rate=900.5):
+    return {
+        "rate": rate,
+        "updated_at": UPDATED_AT,
+        "source": "DolarApi",
+        "is_fallback": False,
+    }
+
+
+def fallback_result(rate=901.25):
+    # fetch_fallback returns only these two keys; get_rate adds the rest
+    return {"rate": rate, "updated_at": UPDATED_AT}
+
+
+def down(message="down"):
+    return Mock(side_effect=requests.exceptions.ConnectionError(message))
+
+
+@pytest.fixture
+def path(tmp_path):
+    return tmp_path / "new" / "rates.json"
+
+
+@pytest.mark.parametrize("rate_type", ["bcv", "paralelo"])
+def test_get_rate_uses_primary_then_cache(path, rate_type):
+    primary = Mock(return_value=primary_result())
+    fallback = Mock()
+
+    first = cache.get_rate(rate_type, primary, fallback, path)
+    second = cache.get_rate(rate_type, primary, fallback, path)
+
+    assert first["is_cached"] is False
+    assert second["is_cached"] is True
+    assert second["rate"] == 900.5
+    assert second["source"] == "DolarApi"
+    primary.assert_called_once_with(rate_type)
+    fallback.assert_not_called()
+
+
+@pytest.mark.parametrize("rate_type", ["bcv", "paralelo"])
+def test_get_rate_uses_fallback_when_primary_fails(path, rate_type):
+    fallback = Mock(return_value=fallback_result())
+
+    result = cache.get_rate(rate_type, down("dolarapi down"), fallback, path)
+
+    assert result["rate"] == 901.25
+    assert result["source"] == "chitty-bcv-api"
+    assert result["is_fallback"] is True
+    assert result["is_cached"] is False
+    assert result["primary_error"] == "dolarapi down"
+    fallback.assert_called_once_with(rate_type)
+
+
+def test_get_rate_reuses_fallback_cache_but_retries_primary(path):
+    primary = down("dolarapi down")
+    fallback = Mock(return_value=fallback_result())
+
+    cache.get_rate("bcv", primary, fallback, path)
+    second = cache.get_rate("bcv", primary, fallback, path)
+
+    assert second["is_cached"] is True
+    assert second["is_fallback"] is True
+    assert primary.call_count == 2
+    fallback.assert_called_once()
+
+
+def test_get_rate_raises_when_both_fail_and_cache_is_empty(path):
+    with pytest.raises(RateFetchError) as error:
+        cache.get_rate("bcv", down("dolarapi down"), down("chitty down"), path)
+
+    assert "dolarapi down" in str(error.value)
+    assert "chitty down" in str(error.value)
+
+
+def test_load_entry_ignores_expired_entry(path):
+    path.parent.mkdir(parents=True)
+    path.write_text(
+        '{"bcv": {"DolarApi": {"rate": 900.5,'
+        ' "updated_at": "2020-01-01T00:00:00+00:00",'
+        ' "fetched_at": "2020-01-01T00:00:00+00:00"}}}'
+    )
+
+    assert cache.load_entry("bcv", "DolarApi", path) is None
+
+
+def test_get_rate_survives_corrupted_cache(path):
+    path.parent.mkdir(parents=True)
+    path.write_text("not json")
+    primary = Mock(return_value=primary_result())
+
+    result = cache.get_rate("bcv", primary, Mock(), path)
+
+    assert result["rate"] == 900.5
