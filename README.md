@@ -9,6 +9,7 @@ A command-line tool that shows the current USD to VES exchange rate (official BC
 - Several amounts in one command
 - Numbers formatted according to your system locale
 - Shows when the rate was last updated, with a warning if the data is stale
+- Falls back to a second data source if the primary data source is unavailable or returns invalid data
 
 ## Installation
 
@@ -39,16 +40,35 @@ Official BCV rate: 940,77 Bs per USD (updated on 12/18/2026)
 
 10,00 USD = 9.407,70 Bs
 100,00 USD = 94.077,04 Bs
-
 ```
 
 ## Options
 
 | Option | Description |
 |---|---|
-| `amounts` | One or more amounts to convert (default: 1) |
-| `-p`, `--paralelo`, `--parallel`,  | Use the parallel rate instead of the official BCV rate |
+| `amounts` | One or more positive amounts to convert (default: 1) |
+| `-p`, `--paralelo`, `--parallel`  | Use the parallel rate instead of the official BCV rate |
 | `--ves` | Treat the amounts as VES and convert them to USD |
+
+## Caching
+
+The CLI caches rates locally for 60 minutes to reduce unnecessary API requests. The cache is stored at `~/.cache/ves-rate-cli/rates.json` in your home directory.
+
+For each rate type, the CLI uses this order:
+
+1. Use a fresh cached DolarApi rate, if available.
+2. Otherwise, try DolarApi.
+3. If DolarApi fails, use a fresh cached Chitty BCV/P2P rate, if available.
+4. If there is no fresh Chitty cache entry, request the Chitty API.
+
+Cached fallback rates are identified in the CLI warning. Cache entries older than 60 minutes are treated as expired and refreshed when needed. If the cache cannot be read or written, the CLI continues by attempting to fetch the rate from the APIs.
+
+## Running tests
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
 
 ## Data source
 
