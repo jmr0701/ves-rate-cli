@@ -79,15 +79,18 @@ def main():
         print(f"Error: Could not fetch the rate ({error})", file=sys.stderr)
         sys.exit(1)
 
-    if result["is_cached"]:
-        print(f"Using cached rate from {result['source']}.", file=sys.stderr)
-
     if result["is_fallback"]:
-        print(
-            f"WARNING - Could not fetch the rate ({result['primary_error']})",
-            file=sys.stderr,
-        )
-        print(f"Using fallback source: {result['source']}", file=sys.stderr)
+        if result["is_cached"]:
+            print(
+                f"WARNING - DolarApi unavailable; using cached {result['source']} rate.",
+                file=sys.stderr,
+            )
+        else:
+            print(
+                f"WARNING - DolarApi unavailable; using {result['source']} fallback.",
+                file=sys.stderr,
+            )
+
         if rate_type == "paralelo":
             print(file=sys.stderr)
             print(
