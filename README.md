@@ -1,11 +1,12 @@
 # ves-rate-cli
 
-A command-line tool that shows the current USD to VES exchange rate (official BCV or parallel) and converts amounts in either direction.
+A command-line tool that shows the current USD/EUR to VES exchange rate (official BCV or parallel) and converts amounts in either direction.
 
 ## Features
 
 - Official BCV rate and parallel rate (`--paralelo`)
 - Converts USD to VES, or VES to USD (`--ves`)
+- Converts EUR to VES, or VES to EUR (`--eur`)
 - Several amounts in one command
 - Numbers formatted according to your system locale
 - Shows when the rate was last updated, with a warning if the data is stale
@@ -26,11 +27,14 @@ Tested on Python 3.12.
 ## Usage
 
 ```bash
-python rate.py                 # rate and conversion of 1 USD
-python rate.py 10 100          # convert 10 and 100 USD to VES
-python rate.py 10 --paralelo   # use the parallel rate
-python rate.py 5000 --ves      # convert 5000 VES to USD
-python rate.py -h              # show all options
+python rate.py                  # rate and conversion of 1 USD
+python rate.py --eur            # rate and conversion of 1 EUR
+python rate.py 10 100           # convert 10 and 100 USD to VES
+python rate.py 10 --paralelo    # use the parallel rate
+python rate.py 10 --eur         # convert 10 EUR to VES
+python rate.py 5000 --ves       # convert 5000 VES to USD
+python rate.py 5000 --ves --eur # convert 5000 VES to EUR
+python rate.py -h               # show all options
 ```
 
 Example output:
@@ -49,12 +53,13 @@ Official BCV rate: 940,77 Bs per USD (updated on 12/18/2026)
 | `amounts` | One or more positive amounts to convert (default: 1) |
 | `-p`, `--paralelo`, `--parallel`  | Use the parallel rate instead of the official BCV rate |
 | `--ves` | Treat the amounts as VES and convert them to USD |
+| `--eur`, `--euros` | Use euros instead of US dollars |
 
 ## Caching
 
 The CLI caches rates locally for 60 minutes to reduce unnecessary API requests. The cache is stored at `~/.cache/ves-rate-cli/rates.json` in your home directory.
 
-For each rate type, the CLI uses this order:
+For each currency and rate type, the CLI uses this order:
 
 1. Use a fresh cached DolarApi rate, if available.
 2. Otherwise, try DolarApi.
