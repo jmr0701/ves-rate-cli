@@ -19,14 +19,24 @@ def fake_get(monkeypatch, response):
     return get
 
 
-@pytest.mark.parametrize("rate_type, rate", [("bcv", 900.5), ("paralelo", 1097.5)])
-def test_fetch_primary_returns_rate(monkeypatch, rate_type, rate):
+@pytest.mark.parametrize(
+    ("currency", "rate_type", "rate"),
+    [
+        ("usd", "bcv", 900.5),
+        ("usd", "paralelo", 1097.5),
+        ("eur", "bcv", 1000.25),
+        ("eur", "paralelo", 1177.61),
+    ],
+)
+def test_fetch_primary_returns_rate(monkeypatch, currency, rate_type, rate):
     get = fake_get(
         monkeypatch,
-        make_response({"fechaActualizacion": "2026-12-20T14:30:00Z", "promedio": rate}),
+        make_response(
+            {"fechaActualizacion": "2026-12-20T14:30:00Z", "promedio": rate}
+        ),
     )
 
-    result = core.fetch_primary(rate_type)
+    result = core.fetch_primary(currency, rate_type)
 
     assert result == {
         "rate": rate,
@@ -34,75 +44,120 @@ def test_fetch_primary_returns_rate(monkeypatch, rate_type, rate):
         "source": "DolarApi",
         "is_fallback": False,
     }
-    get.assert_called_once_with(core.API_URLS[rate_type], timeout=10)
+    get.assert_called_once_with(
+        core.API_URLS[currency][rate_type], timeout=10
+    )
 
 
 @pytest.mark.parametrize(
-    "bad_data",
+    ("currency", "bad_data"),
     [
-        {"fechaActualizacion": "2026-12-20T14:30:00Z", "promedio": 0},
-        {"fechaActualizacion": "2026-12-20T14:30:00Z"},
-        {"promedio": 901.25},
+        ("usd", {"fechaActualizacion": "2026-12-20T14:30:00Z", "promedio": 0}),
+        ("usd", {"fechaActualizacion": "2026-12-20T14:30:00Z"}),
+        ("usd", {"promedio": 901.25}),
+        ("eur", {"fechaActualizacion": "2026-12-20T14:30:00Z", "promedio": 0}),
+        ("eur", {"fechaActualizacion": "2026-12-20T14:30:00Z"}),
+        ("eur", {"promedio": 962.40}),
     ],
 )
-def test_fetch_primary_raises_on_bad_data(monkeypatch, bad_data):
+def test_fetch_primary_raises_on_bad_data(monkeypatch, currency, bad_data):
     fake_get(monkeypatch, make_response(bad_data))
 
     with pytest.raises(core.FETCH_ERRORS):
-        core.fetch_primary("bcv")
+        core.fetch_primary(currency, "bcv")
 
 
-def test_fetch_fallback_parses_bcv_response(monkeypatch):
-    get = fake_get(
-        monkeypatch,
-        make_response({"updated_at": "2026-12-20T14:30:00Z", "tasa_bcv": 901.25}),
-    )
+@pytest.mark.parametrize(
+    ("currency", "fallback_data", "rate"),
+    [
+        ("usd", {"updated_at": "2026-12-20T14:30:00Z", "tasa_bcv": 901.25}, 901.25),
+        (
+            "eur",
+            {
+                "updated_at": "2026-12-20T14:30:00Z",
+                "tasas": {"eur": 962.40},
+            },
+            962.40,
+        ),
+    ],
+)
+def test_fetch_fallback_parses_bcv_response(
+    monkeypatch, currency, fallback_data, rate
+):
+    get = fake_get(monkeypatch, make_response(fallback_data))
 
-    result = core.fetch_fallback("bcv")
+    result = core.fetch_fallback(currency, "bcv")
 
     assert result == {
-        "rate": 901.25,
+        "rate": rate,
         "updated_at": datetime(2026, 12, 20, 14, 30, tzinfo=timezone.utc),
     }
-    get.assert_called_once_with(core.FALLBACK_URLS["bcv"], timeout=10)
+    get.assert_called_once_with(
+        core.FALLBACK_URLS[currency]["bcv"], timeout=10
+    )
 
 
-def test_fetch_fallback_uses_latest_parallel_date(monkeypatch):
-    get = fake_get(
-        monkeypatch,
-        make_response(
+@pytest.mark.parametrize(
+    ("currency", "payload", "expected_rate"),
+    [
+        (
+            "usd",
             {
                 "2026-12-18": {"ves": {"tasa_final_promedio": 1087.52}},
                 "2026-12-20": {"ves": {"tasa_final_promedio": 1121.55}},
                 "2026-12-19": {"ves": {"tasa_final_promedio": 1106.33}},
-            }
+            },
+            1121.55,
         ),
-    )
-
-    result = core.fetch_fallback("paralelo")
-
-    assert result["rate"] == 1121.55
-    assert result["updated_at"].date().isoformat() == "2026-12-20"
-    assert result["updated_at"].tzinfo is not None
-    get.assert_called_once_with(core.FALLBACK_URLS["paralelo"], timeout=10)
-
-
-@pytest.mark.parametrize(
-    "bad_data",
-    [
-        {"2026-12-20": {"ves": None}},
-        {"2026-12-20": {}},
-        {"2026-12-20": {"ves": {"tasa_final_promedio": 0}}},
-        {"not-a-date": {"ves": {"tasa_final_promedio": 1121.55}}},
-        {"2026-12-20": {"ves": {}}},
-        {},
+        (
+            "eur",
+            {
+                "2026-12-18": {"eur": {"tasa_final_promedio": 1169.40}},
+                "2026-12-20": {"eur": {"tasa_final_promedio": 1177.61}},
+                "2026-12-19": {"eur": {"tasa_final_promedio": 1173.20}},
+            },
+            1177.61,
+        ),
     ],
 )
-def test_fetch_fallback_raises_on_bad_parallel_data(monkeypatch, bad_data):
-    fake_get(monkeypatch, make_response(bad_data))
+def test_fetch_fallback_uses_latest_parallel_date(
+    monkeypatch, currency, payload, expected_rate
+):
+    get = fake_get(monkeypatch, make_response(payload))
+
+    result = core.fetch_fallback(currency, "paralelo")
+
+    assert result["rate"] == expected_rate
+    assert result["updated_at"].date().isoformat() == "2026-12-20"
+    assert result["updated_at"].tzinfo is not None
+    get.assert_called_once_with(
+        core.FALLBACK_URLS[currency]["paralelo"], timeout=10
+    )
+
+
+@pytest.mark.parametrize(("currency", "key"), [("usd", "ves"), ("eur", "eur")])
+@pytest.mark.parametrize(
+    ("date", "entry"),
+    [
+        ("2026-12-20", None),
+        ("2026-12-20", {}),
+        ("2026-12-20", {"tasa_final_promedio": 0}),
+        ("not-a-date", {"tasa_final_promedio": 1121.55}),
+    ],
+)
+def test_fetch_fallback_raises_on_bad_parallel_data(
+    monkeypatch, currency, key, date, entry
+):
+    fake_get(monkeypatch, make_response({date: {key: entry}}))
 
     with pytest.raises(core.FETCH_ERRORS):
-        core.fetch_fallback("paralelo")
+        core.fetch_fallback(currency, "paralelo")
+
+def test_fetch_fallback_raises_on_empty_history(monkeypatch):
+    fake_get(monkeypatch, make_response({}))
+
+    with pytest.raises(core.FETCH_ERRORS):
+        core.fetch_fallback("usd", "paralelo")
 
 
 def test_parse_utc_timestamp_with_z_suffix():
@@ -119,7 +174,8 @@ def test_parse_utc_timestamp_assumes_utc_when_no_timezone():
 
 
 @pytest.mark.parametrize(
-    "bad_rate", [0, -1, -0.5, float("nan"), float("inf"), float("-inf")]
+    "bad_rate",
+    [0, -1, -0.5, float("nan"), float("inf"), float("-inf")],
 )
 def test_build_result_rejects_invalid_rate(bad_rate):
     with pytest.raises(ValueError):

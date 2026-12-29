@@ -33,42 +33,61 @@ def path(tmp_path):
     return tmp_path / "new" / "rates.json"
 
 
-@pytest.mark.parametrize("rate_type", ["bcv", "paralelo"])
-def test_get_rate_uses_primary_then_cache(path, rate_type):
+@pytest.mark.parametrize(
+    ("currency", "rate_type"),
+    [
+        ("usd", "bcv"),
+        ("usd", "paralelo"),
+        ("eur", "bcv"),
+        ("eur", "paralelo"),
+    ],
+)
+def test_get_rate_uses_primary_then_cache(path, currency, rate_type):
     primary = Mock(return_value=primary_result())
     fallback = Mock()
 
-    first = cache.get_rate(rate_type, primary, fallback, path)
-    second = cache.get_rate(rate_type, primary, fallback, path)
+    first = cache.get_rate(currency, rate_type, primary, fallback, path)
+    second = cache.get_rate(currency, rate_type, primary, fallback, path)
 
     assert first["is_cached"] is False
     assert second["is_cached"] is True
     assert second["rate"] == 900.5
     assert second["source"] == "DolarApi"
-    primary.assert_called_once_with(rate_type)
+    primary.assert_called_once_with(currency, rate_type)
     fallback.assert_not_called()
 
 
-@pytest.mark.parametrize("rate_type", ["bcv", "paralelo"])
-def test_get_rate_uses_fallback_when_primary_fails(path, rate_type):
+@pytest.mark.parametrize(
+    ("currency", "rate_type"),
+    [
+        ("usd", "bcv"),
+        ("usd", "paralelo"),
+        ("eur", "bcv"),
+        ("eur", "paralelo"),
+    ],
+)
+def test_get_rate_uses_fallback_when_primary_fails(path, currency, rate_type):
     fallback = Mock(return_value=fallback_result())
 
-    result = cache.get_rate(rate_type, down("dolarapi down"), fallback, path)
+    result = cache.get_rate(
+        currency, rate_type, down("dolarapi down"), fallback, path
+    )
 
     assert result["rate"] == 901.25
     assert result["source"] == "chitty-bcv-api"
     assert result["is_fallback"] is True
     assert result["is_cached"] is False
     assert result["primary_error"] == "dolarapi down"
-    fallback.assert_called_once_with(rate_type)
+    fallback.assert_called_once_with(currency, rate_type)
 
 
-def test_get_rate_reuses_fallback_cache_but_retries_primary(path):
+@pytest.mark.parametrize("currency", ["usd", "eur"])
+def test_get_rate_reuses_fallback_cache_but_retries_primary(path, currency):
     primary = down("dolarapi down")
     fallback = Mock(return_value=fallback_result())
 
-    cache.get_rate("bcv", primary, fallback, path)
-    second = cache.get_rate("bcv", primary, fallback, path)
+    cache.get_rate(currency, "bcv", primary, fallback, path)
+    second = cache.get_rate(currency, "bcv", primary, fallback, path)
 
     assert second["is_cached"] is True
     assert second["is_fallback"] is True
@@ -76,30 +95,64 @@ def test_get_rate_reuses_fallback_cache_but_retries_primary(path):
     fallback.assert_called_once()
 
 
-def test_get_rate_raises_when_both_fail_and_cache_is_empty(path):
+@pytest.mark.parametrize("currency", ["usd", "eur"])
+def test_get_rate_raises_when_both_fail_and_cache_is_empty(path, currency):
     with pytest.raises(RateFetchError) as error:
-        cache.get_rate("bcv", down("dolarapi down"), down("chitty down"), path)
+        cache.get_rate(
+            currency, "bcv", down("dolarapi down"), down("chitty down"), path
+        )
 
     assert "dolarapi down" in str(error.value)
     assert "chitty down" in str(error.value)
 
 
-def test_load_entry_ignores_expired_entry(path):
+@pytest.mark.parametrize(
+    ("currency", "rate_type", "source"),
+    [
+        ("usd", "bcv", "DolarApi"),
+        ("usd", "paralelo", "chitty-bcv-api"),
+        ("eur", "bcv", "DolarApi"),
+        ("eur", "paralelo", "chitty-bcv-api"),
+    ],
+)
+def test_load_entry_ignores_expired_entry(path, currency, rate_type, source):
     path.parent.mkdir(parents=True)
     path.write_text(
-        '{"bcv": {"DolarApi": {"rate": 900.5,'
-        ' "updated_at": "2020-01-01T00:00:00+00:00",'
-        ' "fetched_at": "2020-01-01T00:00:00+00:00"}}}'
+        "{"
+        + f'"{currency}": '
+        + "{"
+        + f'"{rate_type}": '
+        + "{"
+        + f'"{source}": '
+        + '{"rate": 900.5, '
+        + '"updated_at": "2020-01-01T00:00:00+00:00", '
+        + '"fetched_at": "2020-01-01T00:00:00+00:00"}'
+        + "}}}"
     )
 
-    assert cache.load_entry("bcv", "DolarApi", path) is None
+    assert cache.load_entry(currency, rate_type, source, path) is None
 
 
-def test_get_rate_survives_corrupted_cache(path):
+@pytest.mark.parametrize("currency", ["usd", "eur"])
+def test_get_rate_survives_corrupted_cache(path, currency):
     path.parent.mkdir(parents=True)
     path.write_text("not json")
     primary = Mock(return_value=primary_result())
 
-    result = cache.get_rate("bcv", primary, Mock(), path)
+    result = cache.get_rate(currency, "bcv", primary, Mock(), path)
 
     assert result["rate"] == 900.5
+
+
+def test_get_rate_keeps_usd_and_eur_separate(path):
+    usd = Mock(return_value=primary_result(900.5))
+    eur = Mock(return_value=primary_result(1000.25))
+
+    cache.get_rate("usd", "bcv", usd, Mock(), path)
+    result = cache.get_rate("eur", "bcv", eur, Mock(), path)
+
+    assert result["rate"] == 1000.25
+    assert result["is_cached"] is False
+    assert cache.load_entry("usd", "bcv", "DolarApi", path)["rate"] == 900.5
+
+
