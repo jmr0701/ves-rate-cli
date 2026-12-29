@@ -23,7 +23,9 @@ def positive_float(value):
     except ValueError:
         raise argparse.ArgumentTypeError(f"{value!r} is not a number")
     if not math.isfinite(amount) or amount <= 0:
-        raise argparse.ArgumentTypeError("amount must be a finite number greater than 0")
+        raise argparse.ArgumentTypeError(
+            "amount must be a finite number greater than 0"
+        )
     return amount
 
 
@@ -111,7 +113,7 @@ def main():
     updated_at = result["updated_at"].astimezone()
     updated_date = updated_at.strftime("%x")
     days_old = (datetime.now().astimezone().date() - updated_at.date()).days
-    
+
     if currency == "usd":
         print(
             f"{RATE_LABELS[rate_type]}: {fmt(rate)} Bs per USD (updated on {updated_date})"

@@ -301,4 +301,3 @@ def test_main_exits_with_error_when_rate_fetch_fails(monkeypatch, capsys):
     captured = capsys.readouterr()
     assert error.value.code == 1
     assert "both sources failed" in captured.err
-

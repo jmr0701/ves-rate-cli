@@ -69,9 +69,7 @@ def test_get_rate_uses_primary_then_cache(path, currency, rate_type):
 def test_get_rate_uses_fallback_when_primary_fails(path, currency, rate_type):
     fallback = Mock(return_value=fallback_result())
 
-    result = cache.get_rate(
-        currency, rate_type, down("dolarapi down"), fallback, path
-    )
+    result = cache.get_rate(currency, rate_type, down("dolarapi down"), fallback, path)
 
     assert result["rate"] == 901.25
     assert result["source"] == "chitty-bcv-api"
@@ -154,5 +152,3 @@ def test_get_rate_keeps_usd_and_eur_separate(path):
     assert result["rate"] == 1000.25
     assert result["is_cached"] is False
     assert cache.load_entry("usd", "bcv", "DolarApi", path)["rate"] == 900.5
-
-

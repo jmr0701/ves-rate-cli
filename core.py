@@ -17,24 +17,24 @@ FETCH_ERRORS = (
 
 API_URLS = {
     "usd": {
-    "bcv": "https://ve.dolarapi.com/v1/dolares/oficial",
-    "paralelo": "https://ve.dolarapi.com/v1/dolares/paralelo",
+        "bcv": "https://ve.dolarapi.com/v1/dolares/oficial",
+        "paralelo": "https://ve.dolarapi.com/v1/dolares/paralelo",
     },
     "eur": {
-    "bcv": "https://ve.dolarapi.com/v1/euros/oficial",
-    "paralelo": "https://ve.dolarapi.com/v1/euros/paralelo",
-    }
+        "bcv": "https://ve.dolarapi.com/v1/euros/oficial",
+        "paralelo": "https://ve.dolarapi.com/v1/euros/paralelo",
+    },
 }
 
 FALLBACK_URLS = {
     "usd": {
-    "bcv": "https://chitty400.github.io/chitty-bcv-api/latest.json",
-    "paralelo": "https://chitty400.github.io/chitty-bcv-api/p2p_history.json",
+        "bcv": "https://chitty400.github.io/chitty-bcv-api/latest.json",
+        "paralelo": "https://chitty400.github.io/chitty-bcv-api/p2p_history.json",
     },
     "eur": {
-    "bcv": "https://chitty400.github.io/chitty-bcv-api/latest.json",
-    "paralelo": "https://chitty400.github.io/chitty-bcv-api/p2p_history.json",
-    }
+        "bcv": "https://chitty400.github.io/chitty-bcv-api/latest.json",
+        "paralelo": "https://chitty400.github.io/chitty-bcv-api/p2p_history.json",
+    },
 }
 
 
@@ -68,7 +68,7 @@ def fetch_fallback(currency, rate_type):
             rate = float(data["tasa_bcv"])
         else:
             rate = float(data["tasas"]["eur"])
-            
+
     else:
         latest_date = max(data)
         latest_entry = data[latest_date]

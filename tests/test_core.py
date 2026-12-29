@@ -31,9 +31,7 @@ def fake_get(monkeypatch, response):
 def test_fetch_primary_returns_rate(monkeypatch, currency, rate_type, rate):
     get = fake_get(
         monkeypatch,
-        make_response(
-            {"fechaActualizacion": "2026-12-20T14:30:00Z", "promedio": rate}
-        ),
+        make_response({"fechaActualizacion": "2026-12-20T14:30:00Z", "promedio": rate}),
     )
 
     result = core.fetch_primary(currency, rate_type)
@@ -44,9 +42,7 @@ def test_fetch_primary_returns_rate(monkeypatch, currency, rate_type, rate):
         "source": "DolarApi",
         "is_fallback": False,
     }
-    get.assert_called_once_with(
-        core.API_URLS[currency][rate_type], timeout=10
-    )
+    get.assert_called_once_with(core.API_URLS[currency][rate_type], timeout=10)
 
 
 @pytest.mark.parametrize(
@@ -81,9 +77,7 @@ def test_fetch_primary_raises_on_bad_data(monkeypatch, currency, bad_data):
         ),
     ],
 )
-def test_fetch_fallback_parses_bcv_response(
-    monkeypatch, currency, fallback_data, rate
-):
+def test_fetch_fallback_parses_bcv_response(monkeypatch, currency, fallback_data, rate):
     get = fake_get(monkeypatch, make_response(fallback_data))
 
     result = core.fetch_fallback(currency, "bcv")
@@ -92,9 +86,7 @@ def test_fetch_fallback_parses_bcv_response(
         "rate": rate,
         "updated_at": datetime(2026, 12, 20, 14, 30, tzinfo=timezone.utc),
     }
-    get.assert_called_once_with(
-        core.FALLBACK_URLS[currency]["bcv"], timeout=10
-    )
+    get.assert_called_once_with(core.FALLBACK_URLS[currency]["bcv"], timeout=10)
 
 
 @pytest.mark.parametrize(
@@ -130,9 +122,7 @@ def test_fetch_fallback_uses_latest_parallel_date(
     assert result["rate"] == expected_rate
     assert result["updated_at"].date().isoformat() == "2026-12-20"
     assert result["updated_at"].tzinfo is not None
-    get.assert_called_once_with(
-        core.FALLBACK_URLS[currency]["paralelo"], timeout=10
-    )
+    get.assert_called_once_with(core.FALLBACK_URLS[currency]["paralelo"], timeout=10)
 
 
 @pytest.mark.parametrize(("currency", "key"), [("usd", "ves"), ("eur", "eur")])
@@ -152,6 +142,7 @@ def test_fetch_fallback_raises_on_bad_parallel_data(
 
     with pytest.raises(core.FETCH_ERRORS):
         core.fetch_fallback(currency, "paralelo")
+
 
 def test_fetch_fallback_raises_on_empty_history(monkeypatch):
     fake_get(monkeypatch, make_response({}))

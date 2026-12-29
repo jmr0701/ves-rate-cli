@@ -39,11 +39,11 @@ def load_entry(currency, rate_type, source, path):
         age = datetime.now(timezone.utc) - fetched_at
         if not timedelta(0) <= age < MAX_AGE:
             return None
-        
+
         rate = float(entry["rate"])
         updated_at = datetime.fromisoformat(entry["updated_at"])
         result = build_result(rate, updated_at)
-        
+
         return {
             "rate": result["rate"],
             "updated_at": result["updated_at"],
@@ -52,6 +52,7 @@ def load_entry(currency, rate_type, source, path):
         }
     except (KeyError, TypeError, ValueError):
         return None
+
 
 def get_rate(currency, rate_type, fetch_primary, fetch_fallback, path=CACHE_FILE):
     cached_primary = load_entry(currency, rate_type, "DolarApi", path)
@@ -80,7 +81,7 @@ def get_rate(currency, rate_type, fetch_primary, fetch_fallback, path=CACHE_FILE
         result["source"] = "chitty-bcv-api"
         result["is_fallback"] = True
         result["primary_error"] = str(primary_error)
-    
+
     result["is_cached"] = False
     save_entry(currency, rate_type, result, path)
     return result
