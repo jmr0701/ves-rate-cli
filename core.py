@@ -16,19 +16,31 @@ FETCH_ERRORS = (
 )
 
 API_URLS = {
+    "usd": {
     "bcv": "https://ve.dolarapi.com/v1/dolares/oficial",
     "paralelo": "https://ve.dolarapi.com/v1/dolares/paralelo",
+    },
+    "eur": {
+    "bcv": "https://ve.dolarapi.com/v1/euros/oficial",
+    "paralelo": "https://ve.dolarapi.com/v1/euros/paralelo",
+    }
 }
 
 FALLBACK_URLS = {
+    "usd": {
     "bcv": "https://chitty400.github.io/chitty-bcv-api/latest.json",
     "paralelo": "https://chitty400.github.io/chitty-bcv-api/p2p_history.json",
+    },
+    "eur": {
+    "bcv": "https://chitty400.github.io/chitty-bcv-api/latest.json",
+    "paralelo": "https://chitty400.github.io/chitty-bcv-api/p2p_history.json",
+    }
 }
 
 
-def fetch_primary(rate_type):
+def fetch_primary(currency, rate_type):
     """Return the rate from DolarApi for the requested rate type."""
-    url = API_URLS[rate_type]
+    url = API_URLS[currency][rate_type]
 
     response = requests.get(url, timeout=10)
     response.raise_for_status()
@@ -43,21 +55,28 @@ def fetch_primary(rate_type):
     return result
 
 
-def fetch_fallback(rate_type):
+def fetch_fallback(currency, rate_type):
     """Fetch and parse the fallback rate for the requested rate type."""
-    url = FALLBACK_URLS[rate_type]
+    url = FALLBACK_URLS[currency][rate_type]
     response = requests.get(url, timeout=10)
     response.raise_for_status()
     data = response.json()
 
     if rate_type == "bcv":
         updated_at = parse_utc_timestamp(data["updated_at"])
-        rate = float(data["tasa_bcv"])
+        if currency == "usd":
+            rate = float(data["tasa_bcv"])
+        else:
+            rate = float(data["tasas"]["eur"])
+            
     else:
         latest_date = max(data)
         latest_entry = data[latest_date]
         updated_at = datetime.fromisoformat(latest_date).astimezone()
-        rate = float(latest_entry["ves"]["tasa_final_promedio"])
+        if currency == "usd":
+            rate = float(latest_entry["ves"]["tasa_final_promedio"])
+        else:
+            rate = float(latest_entry["eur"]["tasa_final_promedio"])
 
     return build_result(rate, updated_at)
 

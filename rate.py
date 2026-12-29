@@ -29,14 +29,14 @@ def positive_float(value):
 
 def parse_args():
     parser = argparse.ArgumentParser(
-        description="Show the USD to VES exchange rate (official BCV or parallel) and convert USD amounts to VES and vice versa."
+        description="Show the USD/EUR to VES exchange rate (official BCV or parallel) and convert USD/EUR amounts to VES and vice versa."
     )
     parser.add_argument(
         "amounts",
         nargs="*",
         type=positive_float,
         default=[1.0],
-        help="amount in USD or VES to convert (default: 1)",
+        help="amount in USD, EUR or VES to convert (default: 1)",
     )
     parser.add_argument(
         "--paralelo",
@@ -48,7 +48,13 @@ def parse_args():
     parser.add_argument(
         "--ves",
         action="store_true",
-        help="treat the amounts as VES and convert them to USD.",
+        help="treat the amounts as VES and convert them to USD or EUR.",
+    )
+    parser.add_argument(
+        "--eur",
+        "--euros",
+        action="store_true",
+        help="uses Euros instead of US Dollars.",
     )
     return parser.parse_args()
 
@@ -72,9 +78,10 @@ def main():
     args = parse_args()
 
     rate_type = "paralelo" if args.paralelo else "bcv"
+    currency = "eur" if args.eur else "usd"
 
     try:
-        result = get_rate(rate_type, fetch_primary, fetch_fallback)
+        result = get_rate(currency, rate_type, fetch_primary, fetch_fallback)
     except RateFetchError as error:
         print(f"Error: Could not fetch the rate ({error})", file=sys.stderr)
         sys.exit(1)
@@ -104,19 +111,31 @@ def main():
     updated_at = result["updated_at"].astimezone()
     updated_date = updated_at.strftime("%x")
     days_old = (datetime.now().astimezone().date() - updated_at.date()).days
+    
+    if currency == "usd":
+        print(
+            f"{RATE_LABELS[rate_type]}: {fmt(rate)} Bs per USD (updated on {updated_date})"
+        )
+    else:
+        print(
+            f"{RATE_LABELS[rate_type]}: {fmt(rate)} Bs per EUR (updated on {updated_date})"
+        )
 
-    print(
-        f"{RATE_LABELS[rate_type]}: {fmt(rate)} Bs per USD (updated on {updated_date})"
-    )
     if days_old >= RATE_STALE_AFTER_DAYS:
         print(f"WARNING - Current rate has not been updated in {days_old} days.")
     print()
 
     for amount in args.amounts:
-        if args.ves:
-            print(f"{fmt(amount)} Bs = {fmt(amount / rate)} USD")
+        if currency == "usd":
+            if args.ves:
+                print(f"{fmt(amount)} Bs = {fmt(amount / rate)} USD")
+            else:
+                print(f"{fmt(amount)} USD = {fmt(amount * rate)} Bs")
         else:
-            print(f"{fmt(amount)} USD = {fmt(amount * rate)} Bs")
+            if args.ves:
+                print(f"{fmt(amount)} Bs = {fmt(amount / rate)} EUR")
+            else:
+                print(f"{fmt(amount)} EUR = {fmt(amount * rate)} Bs")
 
 
 if __name__ == "__main__":
