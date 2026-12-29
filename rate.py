@@ -5,7 +5,7 @@ import sys
 from datetime import datetime
 
 from cache import get_rate
-from core import RateFetchError, fetch_primary, fetch_fallback
+from core import RateFetchError, fetch_fallback, fetch_primary
 
 RATE_LABELS = {
     "bcv": "Official BCV rate",
