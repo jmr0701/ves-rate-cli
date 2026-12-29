@@ -24,7 +24,7 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
-Tested on Python 3.12.
+Requires Python 3.10 or newer.
 
 ## Usage
 
