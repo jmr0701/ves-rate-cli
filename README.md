@@ -52,7 +52,7 @@ Official BCV rate: 940,77 Bs per USD (updated on 12/18/2026)
 |---|---|
 | `amounts` | One or more positive amounts to convert (default: 1) |
 | `-p`, `--paralelo`, `--parallel`  | Use the parallel rate instead of the official BCV rate |
-| `--ves` | Treat the amounts as VES and convert them to USD |
+| `--ves` | Treat the amounts as VES and convert them to USD/EUR |
 | `--eur`, `--euros` | Use euros instead of US dollars |
 
 ## Caching
