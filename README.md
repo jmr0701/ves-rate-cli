@@ -1,5 +1,7 @@
 # ves-rate-cli
 
+![CI](https://github.com/jmr0701/ves-rate-cli/actions/workflows/ci.yml/badge.svg)
+
 A command-line tool that shows the current USD/EUR to VES exchange rate (official BCV or parallel) and converts amounts in either direction.
 
 ## Features
