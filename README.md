@@ -16,17 +16,33 @@ A command-line tool that shows the current USD/EUR to VES exchange rate (officia
 
 ## Installation
 
+Requires Python 3.10 or newer.
+
+### As a command (recommended)
+
+[pipx](https://pipx.pypa.io) installs the tool in its own environment and adds the `ves-rate` command, which works from any folder:
+
 ```bash
-git clone git@github.com:jmr0701/ves-rate-cli.git
+git clone https://github.com/jmr0701/ves-rate-cli.git
+cd ves-rate-cli
+pipx install .
+ves-rate 10 --eur
+```
+
+### From source
+
+```bash
+git clone https://github.com/jmr0701/ves-rate-cli.git
 cd ves-rate-cli
 python3 -m venv venv
 source venv/bin/activate
-pip install -r requirements.txt
+pip install .
+python rate.py 10 --eur
 ```
 
-Requires Python 3.10 or newer.
-
 ## Usage
+
+If you installed with pipx, use `ves-rate` in place of `python rate.py`.
 
 ```bash
 python rate.py                  # rate and conversion of 1 USD
@@ -73,7 +89,7 @@ Cached fallback rates are identified in the CLI warning. Cache entries older tha
 ## Running tests
 
 ```bash
-pip install -r requirements-dev.txt
+pip install -e ".[dev]"
 pytest
 ```
 
