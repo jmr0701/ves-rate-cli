@@ -31,13 +31,13 @@ def save_entry(currency, rate_type, result, path):
         pass  # failing to save shouldn't stop the program
 
 
-def load_entry(currency, rate_type, source, path):
+def load_entry(currency, rate_type, source, path, max_age=MAX_AGE):
     """Return a fresh cached reading, or None."""
     try:
         entry = load_cache(path)[currency][rate_type][source]
         fetched_at = datetime.fromisoformat(entry["fetched_at"])
         age = datetime.now(timezone.utc) - fetched_at
-        if not timedelta(0) <= age < MAX_AGE:
+        if not timedelta(0) <= age < max_age:
             return None
 
         rate = float(entry["rate"])
@@ -72,11 +72,22 @@ def get_rate(currency, rate_type, fetch_primary, fetch_fallback, path=CACHE_FILE
         try:
             result = fetch_fallback(currency, rate_type)
         except FETCH_ERRORS as fallback_error:
-            message = (
-                f"primary source failed: {primary_error}; "
-                f"fallback failed: {fallback_error}"
-            )
-            raise RateFetchError(message) from fallback_error
+            entries = [
+                load_entry(currency, rate_type, source, path, timedelta.max)
+                for source in ("DolarApi", "chitty-bcv-api")
+            ]
+            entries = [entry for entry in entries if entry]
+            if not entries:
+                message = (
+                    f"primary source failed: {primary_error}; "
+                    f"fallback failed: {fallback_error}"
+                )
+                raise RateFetchError(message) from fallback_error
+
+            latest = max(entries, key=lambda entry: entry["updated_at"])
+            latest["is_cached"] = True
+            latest["stale"] = True
+            return latest
 
         result["source"] = "chitty-bcv-api"
         result["is_fallback"] = True

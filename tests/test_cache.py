@@ -1,3 +1,4 @@
+import json
 from datetime import datetime, timezone
 from unittest.mock import Mock
 
@@ -152,3 +153,17 @@ def test_get_rate_keeps_usd_and_eur_separate(path):
     assert result["rate"] == 1000.25
     assert result["is_cached"] is False
     assert cache.load_entry("usd", "bcv", "DolarApi", path)["rate"] == 900.5
+
+
+def test_get_rate_returns_old_entry_when_both_fail(path):
+    cache.save_entry("usd", "bcv", primary_result(), path)
+    text = path.read_text()
+    data = json.loads(text)
+    data["usd"]["bcv"]["DolarApi"]["fetched_at"] = "2020-01-01T00:00:00+00:00"
+    path.write_text(json.dumps(data))
+
+    result = cache.get_rate("usd", "bcv", down(), down(), path)
+
+    assert result["rate"] == 900.5
+    assert result["stale"] is True
+

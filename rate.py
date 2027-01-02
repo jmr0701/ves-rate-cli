@@ -88,7 +88,14 @@ def main():
         print(f"Error: Could not fetch the rate ({error})", file=sys.stderr)
         sys.exit(1)
 
-    if result["is_fallback"]:
+    if result.get("stale"):
+        print(
+            f"WARNING - Both sources failed; showing an old {result['source']} rate.",
+            file=sys.stderr,
+            
+        )
+
+    elif result["is_fallback"]:
         if result["is_cached"]:
             print(
                 f"WARNING - DolarApi unavailable; using cached {result['source']} rate.",
@@ -100,13 +107,12 @@ def main():
                 file=sys.stderr,
             )
 
-        if rate_type == "paralelo":
-            print(file=sys.stderr)
-            print(
-                f"WARNING - The parallel rate from {result['source']} "
-                "may differ from DolarApi's.",
-                file=sys.stderr,
-            )
+    if result["is_fallback"] and rate_type == "paralelo":
+        print(
+            f"WARNING - The parallel rate from {result['source']} "
+            "may differ from DolarApi's.",
+            file=sys.stderr,
+        )
         print(file=sys.stderr)
 
     rate = result["rate"]

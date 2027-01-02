@@ -86,6 +86,8 @@ For each currency and rate type, the CLI uses this order:
 
 Cached fallback rates are identified in the CLI warning. Cache entries older than 60 minutes are treated as expired and refreshed when needed. If the cache cannot be read or written, the CLI continues by attempting to fetch the rate from the APIs.
 
+If both sources fail, the most recent cached rate is shown with a warning, even if that cache is stale.
+
 ## Running tests
 
 ```bash
