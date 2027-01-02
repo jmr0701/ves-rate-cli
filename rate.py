@@ -92,7 +92,6 @@ def main():
         print(
             f"WARNING - Both sources failed; showing an old {result['source']} rate.",
             file=sys.stderr,
-            
         )
 
     elif result["is_fallback"]:

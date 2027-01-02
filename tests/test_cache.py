@@ -166,4 +166,3 @@ def test_get_rate_returns_old_entry_when_both_fail(path):
 
     assert result["rate"] == 900.5
     assert result["stale"] is True
-
